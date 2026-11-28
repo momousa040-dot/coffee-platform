@@ -1,7 +1,9 @@
 using Ubp.Application.Contracts;
 using Ubp.Application.Services;
 using Ubp.Core.Models;
+using Ubp.Core.Results;
 using Ubp.Core.Security;
+using Ubp.Web.Services;
 
 namespace Ubp.Web.Endpoints;
 
@@ -13,7 +15,8 @@ public static class MobileEndpoints
 {
     public static IEndpointRouteBuilder MapMobileEndpoints(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("/api/v1/mobile").DisableAntiforgery().RequireAuthorization();
+        var api = app.MapGroup("/api/v1/mobile").DisableAntiforgery().RequireAuthorization()
+            .AddEndpointFilter(TranslateErrorsAsync);
 
         api.MapGet("/me", async (HttpContext c, MobileAppService s, CancellationToken ct) =>
             Results.Ok(await s.GetProfileAsync(Actor(c), ct)));
@@ -33,6 +36,20 @@ public static class MobileEndpoints
         return app;
     }
 
+    /// <summary>أخطاء الأعمال تُرسل للأبلكيشن برسالتها العربية الجاهزة (نفس نصوص الموقع).</summary>
+    private static async ValueTask<object?> TranslateErrorsAsync(EndpointFilterInvocationContext ctx,
+        EndpointFilterDelegate next)
+    {
+        try { return await next(ctx); }
+        catch (AppException ex)
+        {
+            var translator = ctx.HttpContext.RequestServices.GetRequiredService<Translator>();
+            var message = translator.Get("ar", ex.Code);
+            foreach (var (key, value) in ex.Args) message = message.Replace("{" + key + "}", value);
+            return Results.Json(new { error = ex.Code, message }, statusCode: ex.StatusCode);
+        }
+    }
+
     private static List<Guid> ParseIds(string? csv) =>
         (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(x => Guid.TryParse(x, out var id) ? id : Guid.Empty)
@@ -42,7 +59,7 @@ public static class MobileEndpoints
     private static ActorContext Actor(HttpContext context)
     {
         if (context.Items["session"] is not SessionUser session)
-            throw new Ubp.Core.Results.AppException("auth.session_expired", StatusCodes.Status401Unauthorized);
+            throw new AppException("auth.session_expired", StatusCodes.Status401Unauthorized);
         return new ActorContext
         {
             UserId = session.User.Id, Username = session.User.Username, Name = session.User.Name,
