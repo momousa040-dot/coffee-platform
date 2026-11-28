@@ -1,7 +1,7 @@
-branch: feature/staff-app  sha: 1cee567  run: 18
+branch: feature/staff-app  sha: eb5db61  run: 19
 build: success  test: failure
 
-tests: total=776 passed=773 failed=3
+tests: total=776 passed=774 failed=2
 
 FAILED Ubp.Tests.ArchitectureTests.Startup_registrations_are_the_only_place_that_wires_repositories
   Ubp.Infrastructure is only allowed in Startup/known adapters: src/Ubp.Web/_Imports.razor
@@ -12,8 +12,3 @@ FAILED Ubp.Tests.ArchitectureTests.Source_files_stay_under_the_three_hundred_lin
   Files over 300 lines: src/Ubp.Infrastructure/Repositories/PayrollRunRepository.cs (379), src/Ubp.Infrastructure/Repositories/ReviewAdjustmentRepository.cs (506), src/Ubp.Infrastructure/Repositories/ShiftEditRepository.Delete.cs (665), src/Ubp.Infrastructure/Repositories/ShiftEditRepository.ExpenseDocs.cs (315), src/Ubp.Infrastructure/Repositories/ServiceTransferRepository.cs (421), src/Ubp.Infrastructure/Repositories/TreasuryRepository.Shifts.cs (339), src/Ubp.Infrastructure/Repositories/TreasuryRepository.Post.cs (365), src/Ubp.Infrastructure/Repositories/PosRepository.Receipts.cs (302), src/Ubp.Infrastructure/Repositories/PosRepository.cs (332), src/Ubp.Infrastructure/Repositories/PayrollStatutoryRepository.cs (719), src/Ubp.Infrastructure/Repositories/PartnerRepository.OpeningBalanceEdits.cs (378), src/Ubp.Infrastructure/Repositories/TreasuryRepository.Shifts.Report.cs (502), src/Ubp.Infrastructure/Repositories/PayrollFoundationRepository.cs (377), src/Ubp.Infrastructure/Repositories/TreasuryRepository.cs (310), src/Ubp.Web/Startup/ServiceRegistration.cs (301), src/Ubp.Core/Models/Treasury.cs (315), src/Ubp.Core/Models/Shifts.cs (444), src/Ubp.Core/Models/Phase4Master.cs (306), src/Ubp.Web/Pages/Treasury/ShiftEditDialog.razor (360), src/Ubp.Web/Pages/Payroll/Runs.razor (413), src/Ubp.Web/Pages/Payroll/Employees.razor (358), src/Ubp.Web/Pages/Pos/Terminal.razor (306), src/Ubp.Web/Pages/Pos/Terminal.razor.cs (449), tests/Ubp.Tests/PosTests.cs (333), tests/Ubp.Tests/ShiftEditDeleteTests.cs (366), tests/Ubp.Tests/OperatingExpenseTests.cs (404), tests/Ubp.Tests/CustomerOpeningBalanceEditTests.cs (822), tests/Ubp.Tests/ReceiptAndSettlementDeleteTests.cs (319), tests/Ubp.Tests/BookingExecutionEmployeeTests.cs (338), tests/Ubp.Tests/BookingTests.cs (323), tests/Ubp.Tests/BookingCollectionTests.cs (358)
   at at Ubp.Tests.ArchitectureTests.Source_files_stay_under_the_three_hundred_line_cap() in /home/runner/work/coffee-platform/coffee-platform/tests/Ubp.Tests/ArchitectureTests.cs:line 82
   at at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
-
-FAILED Ubp.Tests.MobileAppTests.Reserved_services_list_follows_the_settings_and_execution_works_from_mobile
-  Ubp.Core.Results.ValidationAppException : validation.posting_account_missing
-  at at Ubp.Infrastructure.Repositories.BookingExecutionRepository.NeedAccountAsync(NpgsqlConnection connection, NpgsqlTransaction tx, String key, CancellationToken ct) in /home/runner/work/coffee-platform/coffee-platform/src/Ubp.Infrastructure/Repositories/BookingExecutionRepository.PostingCycle.Helpers.cs:line 57
-  at at Ubp.Infrastructure.Repositories.BookingExecutionRepository.PostExecutionRevenueAsync(NpgsqlConnection connection, NpgsqlTransaction tx, PostExecutionLine line, PostExecutionHead head, Boolean reverse, Guid userId, CancellationToken ct) in /home/runner/work/coffee-platform/coffee-platform/src/Ubp.Infrastructure/Repositories/BookingExecutionRepository.PostingCycle.Helpers.cs:line 80
