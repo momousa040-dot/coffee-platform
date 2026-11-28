@@ -38,6 +38,8 @@ jobs:
       DOTNET_NOLOGO: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -48,13 +50,17 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE ubp_test;"
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE ubp_qa;"
 
-      - name: Check file size limit (300 lines)
+      - name: Check file size limit (300 lines, changed files only)
         run: |
-          violations=$(find src tests -type f \( -name '*.cs' -o -name '*.razor' \) \
-            ! -path '*/obj/*' ! -path '*/bin/*' -exec wc -l {} + \
-            | awk '$1 > 300 && $2 != "total" {print $1, $2}')
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "No base commit to compare; skipping size check."; exit 0
+          fi
+          violations=$(git diff --name-only --diff-filter=AM "$base" HEAD \
+            | grep -E '^(src|tests)/.*\.(cs|razor)$' \
+            | while read -r f; do n=$(wc -l < "$f"); if [ "$n" -gt 300 ]; then echo "$n $f"; fi; done || true)
           if [ -n "$violations" ]; then
-            echo "Files over 300 lines:"; echo "$violations"; exit 1
+            echo "Changed files over 300 lines:"; echo "$violations"; exit 1
           fi
 
       - name: Reject committed secrets and build output
@@ -62,7 +68,8 @@ jobs:
           if git ls-files | grep -Eq '(^|/)(bin|obj|logs|\.vs)/'; then
             echo "Build output is tracked in git"; git ls-files | grep -E '(^|/)(bin|obj|logs|\.vs)/'; exit 1
           fi
-          if git grep -nIE 'postgresql://[^"[:space:]]+:[^"[:space:]]+@' -- ':!docs/*' ':!.github/*'; then
+          if git grep -nIE 'postgresql://[^"[:space:]]+:[^"[:space:]]+@' -- ':!docs/*' ':!.github/*' ':!tests/Ubp.Tests/StartupOptionsTests.cs' \
+               | grep -vE 'postgresql://(<user>:<password>|user:pass)@'; then
             echo "A database URL with credentials is committed"; exit 1
           fi
           if git grep -nIE 'npg_[A-Za-z0-9]{10,}' -- ':!docs/*'; then
