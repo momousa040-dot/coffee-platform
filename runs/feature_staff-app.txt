@@ -1,5 +1,1 @@
-branch: feature/staff-app  sha: 8b5d547  run: 15
-build: failure  test: skipped
-
-build errors (2):
-/home/runner/work/coffee-platform/coffee-platform/src/Ubp.Web/Endpoints/MobileEndpoints.cs(62,60): error CS0104: 'StatusCodes' is an ambiguous reference between 'Microsoft.AspNetCore.Http.StatusCodes' and 'Ubp.Core.Results.StatusCodes' [/home/runner/work/coffee-platform/coffee-platform/src/Ubp.Web/Ubp.Web.csproj]
+summary script failed
