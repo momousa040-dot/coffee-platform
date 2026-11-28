@@ -2261,5 +2261,9 @@
   "permission.payroll.calculate": "حساب ومحاكاة المرتبات",
   "permission.payroll.override": "تجاوز وإعادة فتح المرتبات",
   "validation.payroll_employee_use_approve": "الاعتماد يتم من زر الاعتماد وليس من الحفظ.",
-  "validation.employee_field_hidden_required": "لا يمكن أن يكون الحقل مخفياً ومطلوباً في نفس الوقت."
+  "validation.employee_field_hidden_required": "لا يمكن أن يكون الحقل مخفياً ومطلوباً في نفس الوقت.",
+  "screen.mobile_app": "إعدادات أبلكيشن الموبايل",
+  "mobile_app.columns_required": "اختر عمود واحد على الأقل لكل شاشة ظاهرة في الأبلكيشن.",
+  "mobile_app.screen_disabled": "هذه الشاشة غير مفعّلة في أبلكيشن الموبايل.",
+  "mobile_app.action_disabled": "هذه العملية غير مفعّلة في أبلكيشن الموبايل."
 }

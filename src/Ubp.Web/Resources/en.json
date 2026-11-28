@@ -2261,5 +2261,9 @@
   "permission.payroll.calculate": "Calculate and simulate payroll",
   "permission.payroll.override": "Override and reopen payroll",
   "validation.payroll_employee_use_approve": "Approval is done from the approve action, not from save.",
-  "validation.employee_field_hidden_required": "A field cannot be hidden and required at the same time."
+  "validation.employee_field_hidden_required": "A field cannot be hidden and required at the same time.",
+  "screen.mobile_app": "Mobile app settings",
+  "mobile_app.columns_required": "Choose at least one column for each screen shown in the app.",
+  "mobile_app.screen_disabled": "This screen is not enabled in the mobile app.",
+  "mobile_app.action_disabled": "This action is not enabled in the mobile app."
 }
