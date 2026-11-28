@@ -52,6 +52,11 @@ public sealed class MobileAppTests : IClassFixture<TestDb>
     {
         var actor = await _db.AdminActorAsync();
         var mobile = _db.MobileApp();
+        var chart = await _db.SeedAccountingAsync();
+        await _db.AccountingSettings().SetDefaultAsync(actor, PostingKeys.CustomerReceivable,
+            chart["1110"].Id);
+        await _db.AccountingSettings().SetDefaultAsync(actor, PostingKeys.SalesRevenue,
+            chart["4100"].Id);
         var branch = await _db.CreateBranchAsync("MA-B-1", "فرع الموبايل");
         var warehouse = await _db.CreateWarehouseAsync("MA-W-1", "مخزن الموبايل", branch);
         var item = await _db.CreateItemAsync("MA-IT-1", "جلسة موبايل");
