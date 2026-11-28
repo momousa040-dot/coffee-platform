@@ -70,6 +70,8 @@ public sealed class SettingsService : ISettingsService
         if (string.IsNullOrWhiteSpace(input.ThemeColor) ||
             !System.Text.RegularExpressions.Regex.IsMatch(input.ThemeColor, "^#[0-9A-Fa-f]{6}$"))
             throw new ValidationAppException("validation.theme_color");
+        if (!BusinessProfiles.IsValid(input.BusinessProfile))
+            throw new ValidationAppException("validation.business_profile");
 
         var updated = await _repository.UpdateAsync(input, ct)
             ?? throw new ConflictException("error.version_conflict");
@@ -95,7 +97,11 @@ public sealed class SettingsService : ISettingsService
         return null;
     }
 
-    public void Invalidate() => _cache.Remove(CacheKey);
+    public void Invalidate()
+    {
+        _cache.Remove(CacheKey);
+        _cache.Remove(PermissionService.ProfileCacheKey);
+    }
 
     /// <summary>يقبل أي منطقة IANA يعرفها النظام، ويرفض غيرها حتى لا ينكسر العرض لاحقاً.</summary>
     public static bool IsValidTimeZone(string? timeZone)

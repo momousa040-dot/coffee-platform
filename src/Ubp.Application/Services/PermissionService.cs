@@ -15,13 +15,29 @@ public sealed class PermissionService
     private readonly IPermissionRepository _permissions;
     private readonly IMemoryCache _cache;
     private readonly IShiftGate? _shiftGate;
+    private readonly ISettingsRepository? _settings;
+
+    /// <summary>مفتاح كاش نشاط الشركة؛ يمسحه SettingsService عند حفظ الإعدادات — 0221.</summary>
+    public const string ProfileCacheKey = "app:business_profile";
 
     public PermissionService(IPermissionRepository permissions, IMemoryCache cache,
-        IShiftGate? shiftGate = null)
+        IShiftGate? shiftGate = null, ISettingsRepository? settings = null)
     {
         _permissions = permissions;
         _cache = cache;
         _shiftGate = shiftGate;
+        _settings = settings;
+    }
+
+    /// <summary>نشاط الشركة الحالي (مخبأ دقيقتين)؛ بلا مستودع إعدادات = عيادة (السلوك الحالي).</summary>
+    private async Task<string> GetProfileAsync(CancellationToken ct)
+    {
+        if (_settings is null) return BusinessProfiles.Clinic;
+        if (_cache.TryGetValue(ProfileCacheKey, out string? cached) && cached is not null)
+            return cached;
+        var profile = (await _settings.GetAsync(ct))?.BusinessProfile ?? BusinessProfiles.Clinic;
+        _cache.Set(ProfileCacheKey, profile, TimeSpan.FromMinutes(2));
+        return profile;
     }
 
     /// <summary>أفعال قراءة لا تتطلب شفت مفتوحة؛ وما عداها تسجيل يمنعه غياب الشفت.</summary>
@@ -78,7 +94,8 @@ public sealed class PermissionService
     public async Task<EffectivePermission> GetAsync(ActorContext actor, string screenCode, string actionCode,
         CancellationToken ct = default)
     {
-        if (!AppRegistry.IsRegistered(screenCode, actionCode))
+        if (!AppRegistry.IsRegistered(screenCode, actionCode)
+            || !BusinessProfiles.IsScreenEnabled(await GetProfileAsync(ct), screenCode))
             return new EffectivePermission { ScreenCode = screenCode, ActionCode = actionCode };
 
         var snapshot = await GetSnapshotAsync(actor.UserId, actor.IsAdmin, ct);
@@ -128,7 +145,9 @@ public sealed class PermissionService
         CancellationToken ct = default)
     {
         var snapshot = await GetSnapshotAsync(actor.UserId, actor.IsAdmin, ct);
+        var profile = await GetProfileAsync(ct);
         return AppRegistry.Screens
+            .Where(s => BusinessProfiles.IsScreenEnabled(profile, s.Code))
             .Where(s => snapshot.TryGetValue(Key(s.Code, ActionCodes.View), out var p) && p.Allowed)
             .Select(s => s.Code)
             .ToList();

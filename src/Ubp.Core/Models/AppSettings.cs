@@ -28,6 +28,8 @@ public sealed class AppSettings
     public string ThemeColor { get; set; } = "#0F766E";
     public string? PosReceiptFooter { get; set; }
     public bool AutoFollowUpOverdue { get; set; }
+    /// <summary>نشاط الشركة: clinic أو coffee — 0221 (انظر BusinessProfiles).</summary>
+    public string BusinessProfile { get; set; } = "clinic";
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public int Version { get; set; } = 1;

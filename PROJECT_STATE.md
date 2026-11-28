@@ -1,5 +1,17 @@
 # PROJECT STATE — Universal Business Platform v2
 
+## 2026-11-28 — Business profile («نشاط الشركة»): clinic / coffee
+
+- Migration `0221`: `app_settings.business_profile` (`clinic` default, `coffee`), with a CHECK constraint.
+  Existing databases stay `clinic`, so current behaviour is unchanged.
+- `BusinessProfiles` (Ubp.Core/Security): `coffee` disables the clinic-only screens
+  `SALES_BOOKINGS`, `SALES_RESERVATIONS`, `SALES_SETTLEMENTS`, `SALES_EXPIRED_BOOKINGS`.
+- `PermissionService` reads the profile (cached 2 min, key `app:business_profile`, cleared by
+  `SettingsService.Invalidate`) and treats disabled screens as not granted, for admins too: hidden from
+  the menu and refused on the server (`RequireAsync` → Forbidden).
+- General settings: «نشاط الشركة» select + `validation.business_profile`.
+- Tests: `BusinessProfileTests` (5).
+
 ## 2026-11-08 — «الوردية» became «الشفت» across the whole app
 
 - Every user-facing Arabic string renamed: «الورديات» → «الشفتات» (screen title), «رقم الوردية» →

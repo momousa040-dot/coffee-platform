@@ -37,6 +37,12 @@ else
                     <MudSelectItem Value="@("ar")">@T.T("language.ar")</MudSelectItem>
                     <MudSelectItem Value="@("en")">@T.T("language.en")</MudSelectItem>
                 </MudSelect>
+                <MudSelect @bind-Value="_model.BusinessProfile" Label="@T.T("settings.business_profile")"
+                           HelperText="@T.T("settings.business_profile_hint")"
+                           Variant="Variant.Outlined" Disabled="@(!Can(ActionCodes.Edit))">
+                    <MudSelectItem Value="@BusinessProfiles.Clinic">@T.T("business_profile.clinic")</MudSelectItem>
+                    <MudSelectItem Value="@BusinessProfiles.Coffee">@T.T("business_profile.coffee")</MudSelectItem>
+                </MudSelect>
                 <MudTextField @bind-Value="_model.DateFormat" Label="@T.T("settings.date_format")"
                               Variant="Variant.Outlined" Disabled="@(!Can(ActionCodes.Edit))" />
                 <MudTextField @bind-Value="_model.TimeFormat" Label="@T.T("settings.time_format")"
