@@ -2,12 +2,12 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: ["**", "!ci-results"]
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # only used to publish the test summary to the ci-results branch
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -80,13 +80,41 @@ jobs:
         run: dotnet restore UniversalBusinessPlatform.slnx
 
       - name: Build
-        run: dotnet build UniversalBusinessPlatform.slnx -c Release --no-restore
+        id: build
+        run: |
+          set -o pipefail
+          dotnet build UniversalBusinessPlatform.slnx -c Release --no-restore 2>&1 | tee /tmp/build.log
 
       - name: Test
+        id: test
         run: dotnet test UniversalBusinessPlatform.slnx -c Release --no-build --logger "trx;LogFileName=test-results.trx"
 
       - name: Publish
         run: dotnet publish src/Ubp.Web/Ubp.Web.csproj -c Release -o ./publish /p:UseAppHost=false
+
+      - name: Publish test summary to ci-results branch
+        if: always() && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+        run: |
+          python3 .github/scripts/test_summary.py > /tmp/summary.txt || echo "summary script failed" > /tmp/summary.txt
+          cd /tmp && rm -rf cr && mkdir cr && cd cr
+          git init -q
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin ci-results; then git checkout -q -b ci-results FETCH_HEAD; else git checkout -q --orphan ci-results; fi
+          mkdir -p runs
+          cp /tmp/summary.txt "runs/${BRANCH//\//_}.txt"
+          git add runs
+          git commit -qm "CI results for ${BRANCH} @ ${GITHUB_SHA::7}"
+          for i in 1 2 3; do
+            git push -q origin HEAD:ci-results && break
+            git fetch -q --depth 1 origin ci-results && git rebase -q FETCH_HEAD
+          done
 
       - name: Upload test results
         if: always()
