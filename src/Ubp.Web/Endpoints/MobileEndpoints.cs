@@ -59,7 +59,7 @@ public static class MobileEndpoints
     private static ActorContext Actor(HttpContext context)
     {
         if (context.Items["session"] is not SessionUser session)
-            throw new AppException("auth.session_expired", StatusCodes.Status401Unauthorized);
+            throw new AppException("auth.session_expired", Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized);
         return new ActorContext
         {
             UserId = session.User.Id, Username = session.User.Username, Name = session.User.Name,
