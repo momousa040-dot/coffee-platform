@@ -1,4 +1,4 @@
-branch: fix/known-test-failures  sha: e64406c  run: 8
+branch: fix/known-test-failures  sha: 2f5db85  run: 9
 build: success  test: failure
 
 tests: total=771 passed=769 failed=2
@@ -8,7 +8,7 @@ FAILED Ubp.Tests.ArchitectureTests.Source_files_stay_under_the_three_hundred_lin
   at at Ubp.Tests.ArchitectureTests.Source_files_stay_under_the_three_hundred_line_cap() in /home/runner/work/coffee-platform/coffee-platform/tests/Ubp.Tests/ArchitectureTests.cs:line 82
   at at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
 
-FAILED Ubp.Tests.ArchitectureTests.Pages_do_not_depend_on_the_infrastructure_layer
-  UI files must not import Ubp.Infrastructure: src/Ubp.Web/Pages/Payroll/_Imports.razor
-  at at Ubp.Tests.ArchitectureTests.Pages_do_not_depend_on_the_infrastructure_layer() in /home/runner/work/coffee-platform/coffee-platform/tests/Ubp.Tests/ArchitectureTests.cs:line 32
+FAILED Ubp.Tests.ArchitectureTests.Startup_registrations_are_the_only_place_that_wires_repositories
+  Ubp.Infrastructure is only allowed in Startup/known adapters: src/Ubp.Web/_Imports.razor
+  at at Ubp.Tests.ArchitectureTests.Startup_registrations_are_the_only_place_that_wires_repositories() in /home/runner/work/coffee-platform/coffee-platform/tests/Ubp.Tests/ArchitectureTests.cs:line 59
   at at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
