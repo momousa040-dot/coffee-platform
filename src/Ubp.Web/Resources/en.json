@@ -2261,5 +2261,10 @@
   "permission.payroll.calculate": "Calculate and simulate payroll",
   "permission.payroll.override": "Override and reopen payroll",
   "validation.payroll_employee_use_approve": "Approval is done from the approve action, not from save.",
-  "validation.employee_field_hidden_required": "A field cannot be hidden and required at the same time."
+  "validation.employee_field_hidden_required": "A field cannot be hidden and required at the same time.",
+  "action.manage_customer_app": "Manage customer app account",
+  "customer_app.phone_invalid": "The customer's phone number is not valid for the app — fix it first.",
+  "customer_app.not_activated": "The customer has no app account yet.",
+  "customer_app.color_invalid": "Color must be in #RRGGBB format",
+  "customer_app.download_url_invalid": "Download link must start with https://"
 }

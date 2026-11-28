@@ -2261,5 +2261,10 @@
   "permission.payroll.calculate": "حساب ومحاكاة المرتبات",
   "permission.payroll.override": "تجاوز وإعادة فتح المرتبات",
   "validation.payroll_employee_use_approve": "الاعتماد يتم من زر الاعتماد وليس من الحفظ.",
-  "validation.employee_field_hidden_required": "لا يمكن أن يكون الحقل مخفياً ومطلوباً في نفس الوقت."
+  "validation.employee_field_hidden_required": "لا يمكن أن يكون الحقل مخفياً ومطلوباً في نفس الوقت.",
+  "action.manage_customer_app": "إدارة حساب تطبيق العملاء",
+  "customer_app.phone_invalid": "رقم هاتف العميل غير صالح لتطبيق العملاء — عدّله أولًا.",
+  "customer_app.not_activated": "العميل ليس له حساب في التطبيق بعد.",
+  "customer_app.color_invalid": "اللون يجب أن يكون بصيغة #RRGGBB",
+  "customer_app.download_url_invalid": "رابط التحميل يجب أن يبدأ بـ https://"
 }
