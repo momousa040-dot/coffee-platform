@@ -19,7 +19,7 @@ on:
         default: "online.barbieeg.staff"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -76,3 +76,27 @@ jobs:
           name: staff-app-apk
           path: apk/staff-app.apk
           if-no-files-found: error
+
+      # نسخة على فرع apk-builds: تنزيلها من GitHub مباشرة (والوصول لها بـ git).
+      - name: Publish APK to the apk-builds branch
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          set -e
+          name="staff-app-$(echo "$BRANCH_NAME" | tr '/' '_').apk"
+          mkdir -p /tmp/pub && cp apk/staff-app.apk "/tmp/pub/$name"
+          cd /tmp/pub
+          git init -q && git checkout -q -b apk-builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for i in 1 2 3; do
+            git fetch -q origin apk-builds 2>/dev/null && git reset -q --soft FETCH_HEAD || true
+            git add "$name"
+            git commit -q -m "APK ${BRANCH_NAME} run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})" || true
+            git push -q origin HEAD:apk-builds && exit 0
+            sleep 5
+          done
+          exit 1
