@@ -1,0 +1,62 @@
+@page "/qa"
+@attribute [Authorize]
+@inherits SecurePageBase
+@inject IDisplayFormatter Fmt
+<PageTitle>@T.T("screen.qa")</PageTitle>
+
+@if (Denied)
+{
+    <ForbiddenView />
+}
+else if (Loading)
+{
+    <div class="ubp-loading"><MudProgressCircular Indeterminate="true" /></div>
+}
+else
+{
+    <PageHeader Title="@T.T("screen.qa")" Subtitle="@T.T("qa.hint")">
+        <Actions>
+            @if (Can(ActionCodes.RunTests))
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.PlayArrow"
+                           OnClick="RunFullAsync" Disabled="@_running">@T.T("qa.run_full")</MudButton>
+            }
+        </Actions>
+    </PageHeader>
+
+    <QaAuditPanel Report="_report" Running="_running" />
+
+    <MudPaper Elevation="0" Class="ubp-card">
+        <MudText Typo="Typo.subtitle1" Class="mb-2">@T.T("qa.tests_title")
+            (@_matrix.Count)</MudText>
+        <MudTable Items="_matrix" Dense="true" Hover="true" Striped="true" Elevation="0" Class="ubp-table">
+            <HeaderContent>
+                <MudTh>@T.T("qa.code")</MudTh>
+                <MudTh>@T.T("qa.test")</MudTh>
+                <MudTh>@T.T("qa.category")</MudTh>
+                <MudTh>@T.T("qa.criticality")</MudTh>
+                <MudTh>@T.T("qa.last_result")</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><span class="ubp-code">@context.Definition.Code</span></MudTd>
+                <MudTd>@(T.Language == "en" ? context.Definition.NameEn : context.Definition.NameAr)</MudTd>
+                <MudTd>@context.Definition.Category</MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@CriticalityColor(context.Definition.Criticality)">
+                        @context.Definition.Criticality
+                    </MudChip>
+                </MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@StatusColor(context.Status)">@context.Status</MudChip>
+                    @if (context.LastRunAt is not null)
+                    {
+                        <span class="ubp-muted ubp-small">@Fmt.DateTime(context.LastRunAt)</span>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}

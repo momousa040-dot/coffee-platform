@@ -1,0 +1,360 @@
+@inject ShiftEditService ShiftEdit
+@inject LookupService Lookup
+@inject MasterDataService MasterData
+@inject UserContext UserContext
+@inject IDialogService Dialogs
+@inject UiCulture T
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.h6">تعديل بيانات الشفت</MudText></TitleContent>
+    <DialogContent>
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">
+            اضغط ✏️ بجانب السطر لتحويل خلاياه القابلة للتعديل إلى حقول ثم «حفظ». يعدّل المستند
+            الأصلي وكل آثاره. الإيصالات تُعدّل بصلاحية مستقلة بعد الترحيل، والخدمات المنفذة
+            تُعكس وتُضاف كمستند معدّل يُرحَّل مع الشفت — دون اشتراط مسودة أو شفت مفتوح.
+            🗑️ يحذف السطر نهائيًا (لا يُحذف سطر عليه تنفيذ أو حركة، ولا سطر مستند مُرحَّل)،
+            ويختفي من باقي الشاشات والتقارير.
+        </MudAlert>
+        @if (_rows.Count == 0)
+        {
+            <MudAlert Severity="Severity.Normal" Dense="true">لا توجد سطور قابلة للتعديل.</MudAlert>
+        }
+        else
+        {
+            <MudTable Items="_rows" Dense="true" Hover="true" Elevation="0" Class="ubp-table">
+                <HeaderContent>
+                    <MudTh>المستند</MudTh><MudTh>الطرف</MudTh><MudTh>الصنف</MudTh>
+                    <MudTh>الموظف</MudTh><MudTh>الخزينة</MudTh><MudTh>الحساب</MudTh>
+                    <MudTh Align="Right">الكمية</MudTh><MudTh Align="Right">سعر الوحدة</MudTh>
+                    <MudTh Align="Right">عدد البلصات</MudTh>
+                    <MudTh Align="Right">المبلغ</MudTh><MudTh>الشرح</MudTh><MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@EntityLabel(context.L.EntityType) @context.L.DocNo
+                        @if (context.L.DocStatus == "posted")
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Success"
+                                     Variant="Variant.Outlined">مُرحّل — قيد فرق</MudChip>
+                        }
+                        else
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">مسودة</MudChip>
+                        }
+                    </MudTd>
+                    <MudTd>@context.L.PartyName</MudTd>
+                    <MudTd>@context.L.ItemName</MudTd>
+                    <MudTd>
+                        @if (context.Editing && context.Can("employee"))
+                        {
+                            <MudSelect T="Guid?" @bind-Value="context.Emp" Dense="true"
+                                       Variant="Variant.Outlined" Clearable="true">
+                                @foreach (var o in _employees)
+                                {
+                                    <MudSelectItem T="Guid?" Value="@((Guid?)o.Id)">@o.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        else { @context.L.EmployeeName }
+                    </MudTd>
+                    <MudTd>
+                        @if (context.Editing && context.Can("treasury"))
+                        {
+                            <MudSelect T="Guid?" @bind-Value="context.Tre" Dense="true"
+                                       Variant="Variant.Outlined" Clearable="true">
+                                @foreach (var o in _treasuries)
+                                {
+                                    <MudSelectItem T="Guid?" Value="@((Guid?)o.Id)">@o.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        else { @context.L.TreasuryName }
+                    </MudTd>
+                    <MudTd>
+                        @if (context.Editing && context.Can("account"))
+                        {
+                            <MudSelect T="Guid?" @bind-Value="context.Acc" Dense="true"
+                                       Variant="Variant.Outlined" Clearable="true">
+                                @foreach (var o in _accounts)
+                                {
+                                    <MudSelectItem T="Guid?" Value="@((Guid?)o.Id)">@o.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        else { @AccountName(context) }
+                    </MudTd>
+                    <MudTd Align="Right">
+                        @if (context.Editing && context.Can("quantity"))
+                        {
+                            <MudNumericField T="decimal" @bind-Value="context.Qty" Dense="true"
+                                             Variant="Variant.Outlined" Min="0m" Format="N2" />
+                        }
+                        else { @(context.L.Quantity.ToString("N2")) }
+                    </MudTd>
+                    <MudTd Align="Right">
+                        @if (context.Editing && context.Can("unit_price"))
+                        {
+                            <MudNumericField T="decimal" @bind-Value="context.Price" Dense="true"
+                                             Variant="Variant.Outlined" Min="0m" Format="N2" />
+                        }
+                        else { @(context.L.UnitPrice.ToString("N2")) }
+                    </MudTd>
+                    <MudTd Align="Right">
+                        @if (context.Editing && context.Can("meter_units"))
+                        {
+                            <MudNumericField T="decimal" @bind-Value="context.MeterUnits" Dense="true"
+                                             Variant="Variant.Outlined" Min="0m" Format="N2" />
+                            @if (!string.IsNullOrWhiteSpace(context.L.MeteredAssetName))
+                            {
+                                <MudText Typo="Typo.caption" Class="ubp-muted">
+                                    @context.L.MeteredAssetName
+                                </MudText>
+                            }
+                        }
+                        else if (context.L.MeteredAssetId is not null)
+                        {
+                            @context.L.MeterUnits.ToString("N2")
+                            @if (!string.IsNullOrWhiteSpace(context.L.MeteredAssetName))
+                            {
+                                <MudText Typo="Typo.caption" Class="ubp-muted">
+                                    @context.L.MeteredAssetName
+                                </MudText>
+                            }
+                        }
+                        else { @("—") }
+                    </MudTd>
+                    <MudTd Align="Right">
+                        @if (context.Editing && context.Can("amount"))
+                        {
+                            <MudNumericField T="decimal" @bind-Value="context.Amount" Dense="true"
+                                             Variant="Variant.Outlined" Min="0m" Format="N2" />
+                        }
+                        else { @(context.L.Amount.ToString("N2")) }
+                    </MudTd>
+                    <MudTd>
+                        @if (context.Editing && context.Can("description"))
+                        {
+                            <MudTextField @bind-Value="context.Desc" Dense="true"
+                                          Variant="Variant.Outlined" />
+                        }
+                        else { @context.L.Description }
+                    </MudTd>
+                    <MudTd>
+                        @if (!context.Editing)
+                        {
+                            @if (context.CanEdit)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
+                                               Color="Color.Primary" OnClick="@(() => StartEdit(context))" />
+                            }
+                            <MudTooltip Text="@DeleteHint(context)">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                                               Color="Color.Error"
+                                               Disabled="@(!context.L.CanDelete || _busy)"
+                                               OnClick="@(() => DeleteRowAsync(context))" />
+                            </MudTooltip>
+                        }
+                        else
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success"
+                                       OnClick="@(() => SaveRowAsync(context))" Disabled="_busy">حفظ</MudButton>
+                            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
+                                           OnClick="@(() => StartEdit(context, reset: true))" />
+                        }
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Close(DialogResult.Ok(true))" Disabled="_busy">
+            @T.T("common.close")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public Guid ShiftId { get; set; }
+    [Parameter] public Guid BranchId { get; set; }
+
+    private sealed class Row
+    {
+        private readonly HashSet<string> _fields;
+        public ShiftEditableLine L { get; }
+        public bool Editing { get; set; }
+        public decimal Qty { get; set; }
+        public decimal Price { get; set; }
+        public decimal Amount { get; set; }
+        public string? Desc { get; set; }
+        public Guid? Emp { get; set; }
+        public Guid? Tre { get; set; }
+        public Guid? Acc { get; set; }
+        public decimal MeterUnits { get; set; }
+
+        public Row(ShiftEditableLine l)
+        {
+            L = l;
+            _fields = l.Fields.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Reset();
+        }
+
+        public void Reset()
+        {
+            Qty = L.Quantity; Price = L.UnitPrice; Amount = L.Amount; Desc = L.Description;
+            Emp = L.EmployeeId; Tre = L.TreasuryId; Acc = L.AccountId;
+            MeterUnits = L.MeterUnits;
+        }
+
+        public bool Can(string f) => _fields.Contains(f);
+        /// <summary>هل للسطر حقول قابلة للتعديل؟ (تسوية الحساب تُحذف فقط).</summary>
+        public bool CanEdit => _fields.Count > 0;
+    }
+
+    private sealed record Opt(Guid Id, string Name);
+
+    private List<Row> _rows = new();
+    private IReadOnlyList<Opt> _accounts = Array.Empty<Opt>();
+    private IReadOnlyList<Opt> _treasuries = Array.Empty<Opt>();
+    private IReadOnlyList<Opt> _employees = Array.Empty<Opt>();
+    private readonly Dictionary<Guid, string> _accountNames = new();
+    private bool _busy;
+
+    private static string EntityLabel(string t) => t switch
+    {
+        "voucher" => "إيصال/سند", "operating_expense" => "مصروف", "commercial_document" => "مستند",
+        "booking" => "حجز", "booking_execution" => "خدمة منفذة",
+        "service_transfer" => "تحويل خدمات", "customer_settlement" => "تسوية حساب عميل",
+        "employee_advance" => "سلفة موظف", "cash_handover" => "تسليم نقدية",
+        "clearing_settlement" => "تسوية حساب وسيط",
+        _ => t
+    };
+
+    private string? AccountName(Row r) =>
+        r.L.AccountId is { } id && _accountNames.TryGetValue(id, out var n) ? n : null;
+
+    private static string Num(decimal d) =>
+        d.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var actor = await UserContext.RequireAsync();
+            var accounts = await Lookup.PostableAccountsAsync(actor);
+            _accounts = accounts.Select(a => new Opt(a.Id, $"{a.Code} — {a.NameAr}")).ToList();
+            foreach (var a in accounts) _accountNames[a.Id] = $"{a.Code} — {a.NameAr}";
+            _treasuries = (await Lookup.TreasuriesAsync(actor, BranchId))
+                .Select(t => new Opt(t.Id, t.NameAr)).ToList();
+            _employees = (await MasterData.EmployeeOptionsAsync(actor))
+                .Select(e => new Opt(e.Id, e.NameAr)).ToList();
+            await ReloadAsync(actor);
+        }
+        catch (AppException ex) { Snackbar.Add(ErrorText(ex), Severity.Error); }
+    }
+
+    private async Task ReloadAsync(ActorContext actor)
+    {
+        var lines = await ShiftEdit.ListAsync(actor, ShiftId);
+        _rows = lines.Select(l => new Row(l)).ToList();
+    }
+
+    private void StartEdit(Row row, bool reset = false)
+    {
+        row.Reset();
+        row.Editing = !reset;
+    }
+
+    private async Task SaveRowAsync(Row row)
+    {
+        var changes = new List<(string Field, string? Value)>();
+        if (row.Can("quantity") && row.Qty != row.L.Quantity)
+            changes.Add(("quantity", Num(row.Qty)));
+        if (row.Can("unit_price") && row.Price != row.L.UnitPrice)
+            changes.Add(("unit_price", Num(row.Price)));
+        if (row.Can("meter_units") && row.MeterUnits != row.L.MeterUnits)
+            changes.Add(("meter_units", Num(row.MeterUnits)));
+        if (row.Can("amount") && row.Amount != row.L.Amount)
+            changes.Add(("amount", Num(row.Amount)));
+        if (row.Can("description") && (row.Desc ?? "") != (row.L.Description ?? ""))
+            changes.Add(("description", row.Desc));
+        if (row.Can("employee") && row.Emp != row.L.EmployeeId)
+            changes.Add(("employee", row.Emp?.ToString()));
+        if (row.Can("treasury") && row.Tre != row.L.TreasuryId)
+            changes.Add(("treasury", row.Tre?.ToString()));
+        if (row.Can("account") && row.Acc != row.L.AccountId)
+            changes.Add(("account", row.Acc?.ToString()));
+
+        if (changes.Count == 0) { row.Editing = false; return; }
+
+        _busy = true;
+        try
+        {
+            var actor = await UserContext.RequireAsync();
+            foreach (var (field, value) in changes)
+            {
+                await ShiftEdit.ApplyAsync(actor, new ShiftLineEditInput
+                {
+                    ShiftId = ShiftId, EntityType = row.L.EntityType, DocId = row.L.DocId,
+                    LineId = row.L.LineId, Field = field, NewValue = value
+                });
+            }
+            await ReloadAsync(actor);
+            Snackbar.Add(T.T("common.saved"), Severity.Success);
+        }
+        catch (AppException ex) { Snackbar.Add(ErrorText(ex), Severity.Error); }
+        finally { _busy = false; }
+    }
+
+    /// <summary>نص توضيحي لزر الحذف: يوضح سبب منع حذف السطر قبل الضغط.</summary>
+    private string DeleteHint(Row row)
+    {
+        if (!row.L.CanDelete) return T.T("shift_edit.delete_blocked");
+        if (!string.IsNullOrWhiteSpace(row.L.ItemName) || !string.IsNullOrWhiteSpace(row.L.DocNo))
+            return $"{T.T("shift_edit.delete")} — {row.L.ItemName ?? row.L.PartyName}";
+        return T.T("shift_edit.delete");
+    }
+
+    /// <summary>
+    /// حذف السطر نهائيًا من المصدر: يمنعه الخادم إذا كان على السطر تنفيذ أو حركة،
+    /// ويُحذف السطر من كل الشاشات والتقارير لأن الحذف على المصدر لا على العرض.
+    /// </summary>
+    private async Task DeleteRowAsync(Row row)
+    {
+        if (_busy || !row.L.CanDelete) return;
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            T.T("shift_edit.delete"),
+            $"{EntityLabel(row.L.EntityType)} {row.L.DocNo} — {row.L.ItemName ?? row.L.PartyName}: " +
+            T.T("shift_edit.delete_confirm"),
+            yesText: T.T("shift_edit.delete"), cancelText: T.T("common.cancel"));
+        if (confirmed != true) return;
+
+        _busy = true;
+        try
+        {
+            var actor = await UserContext.RequireAsync();
+            var result = await ShiftEdit.DeleteAsync(actor, new ShiftLineDeleteInput
+            {
+                ShiftId = ShiftId, EntityType = row.L.EntityType, DocId = row.L.DocId,
+                LineId = row.L.LineId
+            });
+            await ReloadAsync(actor);
+            Snackbar.Add(T.T(result.DocumentDeleted
+                ? "shift_edit.deleted_with_document"
+                : "shift_edit.deleted"), Severity.Success);
+        }
+        catch (AppException ex) { Snackbar.Add(ErrorText(ex), Severity.Error); }
+        catch (Exception) { Snackbar.Add(T.T("error.generic"), Severity.Error); }
+        finally { _busy = false; }
+    }
+
+    /// <summary>نص رسالة الخطأ مع استبدال وسائطها ({links} …) بتفصيل الارتباطات.</summary>
+    private string ErrorText(AppException ex)
+    {
+        var text = T.T(ex.Code);
+        foreach (var arg in ex.Args)
+            text = text.Replace("{" + arg.Key + "}", arg.Value);
+        return text;
+    }
+}
+

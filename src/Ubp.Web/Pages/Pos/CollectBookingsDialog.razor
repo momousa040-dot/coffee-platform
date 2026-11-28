@@ -1,0 +1,166 @@
+@inject BookingCollectionService Collections
+@inject UserContext UserContext
+@inject UiCulture T
+@inject ISnackbar Snackbar
+@inject PermissionService Permissions
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@T.T("pos.collect_title") — @CustomerName</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressCircular Indeterminate="true" />
+        }
+        else if (_rows.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true">
+                @T.T("pos.no_outstanding_services")
+            </MudAlert>
+        }
+        else
+        {
+            <MudTable Items="_rows" Dense="true" Hover="true" Elevation="0" Class="ubp-table">
+                <HeaderContent>
+                    <MudTh>@T.T("sales.booking_no")</MudTh>
+                    <MudTh>@T.T("pos.services")</MudTh>
+                    <MudTh Align="Right">@T.T("accounting.total")</MudTh>
+                    <MudTh Align="Right">@T.T("pos.paid_previously")</MudTh>
+                    <MudTh Align="Right">@T.T("pos.remaining")</MudTh>
+                    <MudTh></MudTh>
+                    <MudTh Align="Right">@T.T("pos.collect_amount")</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.BookingNo</MudTd>
+                    <MudTd>@context.Services</MudTd>
+                    <MudTd Align="Right"><b>@context.TotalAmount.ToString("N2")</b></MudTd>
+                    <MudTd Align="Right">@context.PaidAmount.ToString("N2")</MudTd>
+                    <MudTd Align="Right"><b>@context.RemainingAmount.ToString("N2")</b></MudTd>
+                    <MudTd>
+                        <MudCheckBox T="bool" Value="@context.Selected" Dense="true"
+                                     ValueChanged="@(v => Toggle(context, v))" />
+                    </MudTd>
+                    <MudTd Align="Right">
+                        <MudNumericField T="decimal" @bind-Value="context.Amount"
+                                         Min="0m" Max="@context.RemainingAmount" Format="N2"
+                                         Dense="true" Disabled="@(!context.Selected)" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+
+            <MudText Typo="Typo.subtitle2" Class="mt-2 mb-1">@T.T("pos.receipt_preview")</MudText>
+            <div class="ubp-preview-receipts">
+                @{
+                    var cumulative = 0m;
+                }
+                @foreach (var payment in _payments.Where(x => x.Total > 0))
+                {
+                    cumulative += payment.Collected;
+                    <div class="ubp-preview-receipt">
+                        <div class="pos-receipt-head">
+                            <div><b>@T.T("pos.receipt_no"): —</b></div>
+                            <div>@T.T("sales.customer"): <b>@CustomerName</b></div>
+                        </div>
+                        <table class="ubp-preview-table">
+                            <thead>
+                                <tr>
+                                    <th>@T.T("pos.booking_service_price")</th>
+                                    <th class="num">@T.T("pos.booking_value_col")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in _rows.Where(r => r.Selected))
+                                {
+                                    <tr>
+                                        <td>@row.BookingNo — @row.Services</td>
+                                        <td class="num">@row.TotalAmount.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="pos-receipt-totals">
+                            <div><span>@T.T("pos.due_value")</span><span>@SelectedBookingTotal.ToString("N2")</span></div>
+                            <div><span>@T.T("pos.tax")</span><span>@(0m.ToString("N2"))</span></div>
+                            <div><span>@T.T("pos.paid_previously")</span><span>@SelectedPaidBefore.ToString("N2")</span></div>
+                            <div><span>@T.T("pos.collection_fee")</span><span>@payment.Fee.ToString("N2")</span></div>
+                            <div><b>@T.T("pos.grand_due")</b><b>@((SelectedBookingTotal - SelectedPaidBefore + payment.Fee).ToString("N2"))</b></div>
+                            <div>
+                                <span>@T.T("pos.paid_amount") (@TreasuryName(payment.TreasuryId))</span>
+                                <span>@payment.Total.ToString("N2")</span>
+                            </div>
+                            <div>
+                                <span>@T.T("pos.remaining")</span>
+                                <span>@Math.Max(SelectedRemainingBefore - cumulative, 0).ToString("N2")</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <MudDivider Class="my-3" />
+            <MudText Typo="Typo.subtitle2" Class="mb-2">@T.T("treasury.treasuries")</MudText>
+            <MudTable Items="_payments" Dense="true" Elevation="0" Class="ubp-table">
+                <HeaderContent>
+                    <MudTh>@T.T("treasury.treasury")</MudTh>
+                    <MudTh Align="Right">@T.T("pos.payment_total")</MudTh>
+                    <MudTh Align="Right">@T.T("pos.collected_amount")</MudTh>
+                    <MudTh Align="Right">@T.T("pos.fee")</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <MudSelect T="Guid" Value="context.TreasuryId" Dense="true"
+                                   ValueChanged="@(v => PickTreasury(context, v))">
+                            @foreach (var treasury in Treasuries)
+                            {
+                                <MudSelectItem T="Guid" Value="@treasury.Id">
+                                    @treasury.NameAr
+                                    (@treasury.CollectionFeePercent.ToString("N2")%)
+                                </MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudTd>
+                    <MudTd Align="Right">
+                        <MudNumericField T="decimal" Value="context.Total" Min="0m"
+                                         ValueChanged="@(v => SetTotal(context, v))"
+                                         Format="N2" Dense="true" />
+                    </MudTd>
+                    <MudTd Align="Right">@context.Collected.ToString("N2")</MudTd>
+                    <MudTd Align="Right">@context.Fee.ToString("N2")</MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                                       OnClick="@(() => _payments.Remove(context))" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Class="mt-2"
+                       StartIcon="@Icons.Material.Filled.Add" OnClick="AddPayment">@T.T("pos.add_payment")</MudButton>
+
+
+        }
+        <MudText Typo="Typo.caption" Class="ubp-muted d-block mt-2">
+            @T.T("pos.collect_buttons_hint")
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@T.T("common.cancel")</MudButton>
+        @if (_canDraft)
+        {
+            <MudButton Color="Color.Warning" Variant="Variant.Outlined" OnClick="DraftAsync"
+                       Disabled="CannotSave">@T.T("pos.save_draft_only")</MudButton>
+        }
+        @if (_canWhatsApp)
+        {
+            <MudButton Color="Color.Success" Variant="Variant.Outlined" OnClick="WhatsAppAsync"
+                       StartIcon="@Icons.Material.Filled.Send"
+                       Disabled="CannotSave">@T.T("pos.save_and_send_whatsapp")</MudButton>
+        }
+        @if (_canComplete)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CompleteAsync"
+                       Disabled="CannotSave">@T.T("pos.complete")</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+

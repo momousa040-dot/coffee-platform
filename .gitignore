@@ -1,0 +1,30 @@
+# Build & IDE outputs
+bin/
+obj/
+logs/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+.env
+
+# Local toolchain / sandbox artifacts
+.dotnet/
+.dev/
+.nuget/
+.libs/
+
+# Local PostgreSQL artifacts
+.pg/
+.pg16/
+.pg18/
+.pgdata/
+.pgdata2/
+.pglib/
+.pgdeb/
+.pgroot/
+
+# GitHub workflows are tracked via docs/ci-workflow.yml and copied to
+# .github/workflows/ci.yml when workflow scope is available.
+.github/workflows/ci.yml

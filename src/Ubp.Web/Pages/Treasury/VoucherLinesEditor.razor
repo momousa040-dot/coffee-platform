@@ -1,0 +1,74 @@
+@inherits ComponentBase
+
+@if (MethodId == Guid.Empty)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="my-2">
+        @T.T("treasury.select_treasury_first")
+    </MudAlert>
+}
+else
+{
+    <MudTable Items="Lines" Dense="true" Elevation="0" Class="ubp-table my-2">
+        <HeaderContent>
+            <MudTh Align="Right">@T.T("common.amount")</MudTh>
+            <MudTh Align="Right">@T.T("treasury.fee_amount")</MudTh>
+            <MudTh>@T.T("treasury.reference")</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd Align="Right">
+                <MudNumericField T="decimal" Value="context.Amount" Min="0m" Format="N2" Dense="true"
+                                 ValueChanged="@(v => { context.Amount = v; TouchAsync(); })" />
+            </MudTd>
+            <MudTd Align="Right">
+                <MudNumericField T="decimal?" Value="context.FeeAmount" Min="0m" Format="N2"
+                                 Clearable="true" Dense="true"
+                                 ValueChanged="@(v => { context.FeeAmount = v; TouchAsync(); })" />
+            </MudTd>
+            <MudTd>
+                <MudTextField T="string" Value="context.Reference" Dense="true" MaxLength="100"
+                              ValueChanged="@(v => { context.Reference = v; })" />
+            </MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                               OnClick="@(() => RemoveLine(context))" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+
+    <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Outlined"
+               Size="Size.Small" OnClick="AddLine">@T.T("treasury.add_line")</MudButton>
+}
+
+@code {
+    /// <summary>
+    /// الطريقة الداخلية للخزينة المختارة (الخزائن هي طرق الدفع): لا يُطلب من المستخدم
+    /// اختيار طريقة دفع، وتُستخدم الطريقة الافتراضية للخزينة — 0093.
+    /// </summary>
+    [Parameter] public Guid MethodId { get; set; }
+
+    [Parameter] public List<VoucherLineInput> Lines { get; set; } = new();
+
+    [Parameter] public EventCallback Changed { get; set; }
+
+    [Inject] private UiCulture T { get; set; } = default!;
+
+    private void AddLine()
+    {
+        if (MethodId == Guid.Empty) return;
+        Lines.Add(new VoucherLineInput { TreasuryMethodId = MethodId, Amount = 0 });
+        TouchAsync();
+    }
+
+    private void RemoveLine(VoucherLineInput line)
+    {
+        Lines.Remove(line);
+        TouchAsync();
+    }
+
+    private void TouchAsync()
+    {
+        StateHasChanged();
+        _ = Changed.InvokeAsync();
+    }
+}

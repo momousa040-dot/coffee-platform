@@ -1,0 +1,222 @@
+@page "/treasury/shifts"
+@attribute [Authorize]
+@inherits SecurePageBase
+@inject TreasuryService Treasury
+@inject BranchService Branches
+@inject IDialogService Dialogs
+@inject IDisplayFormatter Fmt
+<PageTitle>@T.T("screen.treasury_shifts")</PageTitle>
+
+@if (Denied) { <ForbiddenView /> }
+else if (Loading) { <div class="ubp-loading"><MudProgressCircular Indeterminate="true" /></div> }
+else
+{
+    <PageHeader Title="@T.T("screen.treasury_shifts")" Subtitle="@T.T("treasury.shifts_hint")">
+        <Actions>
+            @if (Can(ActionCodes.Open))
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.LockOpen" OnClick="OpenAsync">@T.T("treasury.open_shift")</MudButton>
+            }
+        </Actions>
+    </PageHeader>
+
+    <MudPaper Elevation="0" Class="ubp-card">
+        <div class="ubp-toolbar">
+            <MudSelect T="Guid?" Value="_branchId" Label="@T.T("common.branch")"
+                       Variant="Variant.Outlined" Margin="Margin.Dense"
+                       ToStringFunc="@BranchLabel" ValueChanged="OnBranchChanged">
+                @foreach (var branch in _branches)
+                {
+                    <MudSelectItem T="Guid?" Value="@((Guid?)branch.Id)">@branch.NameAr</MudSelectItem>
+                }
+            </MudSelect>
+            <MudDatePicker Date="_from" Label="@T.T("common.from_date")"
+                           Variant="Variant.Outlined" Margin="Margin.Dense"
+                           DateChanged="OnFromChanged" />
+            <MudDatePicker Date="_to" Label="@T.T("common.to_date")"
+                           Variant="Variant.Outlined" Margin="Margin.Dense"
+                           DateChanged="OnToChanged" />
+        </div>
+
+        <MudTable Items="_items" Dense="true" Hover="true" Striped="true" Elevation="0"
+                  RowsPerPage="25" Class="ubp-table">
+            <HeaderContent>
+                <MudTh>@T.T("treasury.shift_code")</MudTh>
+                <MudTh>@T.T("common.branch")</MudTh>
+                <MudTh>@T.T("treasury.user")</MudTh>
+                <MudTh>@T.T("treasury.opened_at")</MudTh>
+                <MudTh Align="Right">@T.T("treasury.receipts_total")</MudTh>
+                @foreach (var t in _treasuryColumns)
+                {
+                    <MudTh Align="Right">@t.Label</MudTh>
+                }
+                @foreach (var m in _meterColumns)
+                {
+                    <MudTh Align="Right">@m.Label</MudTh>
+                }
+                <MudTh>@T.T("common.status")</MudTh>
+                <MudTh>@T.T("treasury.review_status")</MudTh>
+                <MudTh Align="Right">@T.T("common.actions")</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><span class="ubp-code">@context.Code</span></MudTd>
+                <MudTd>@context.BranchName</MudTd>
+                <MudTd>@context.Username</MudTd>
+                <MudTd>@Fmt.DateTime(context.OpenedAt)</MudTd>
+                <MudTd Align="Right">@context.ReceiptsTotal.ToString("N2")</MudTd>
+                @foreach (var t in _treasuryColumns)
+                {
+                    <MudTd Align="Right">
+                        @((context.TreasuryBalances.FirstOrDefault(x => x.TreasuryId == t.Id)?.Balance ?? 0).ToString("N2"))
+                    </MudTd>
+                }
+                @foreach (var m in _meterColumns)
+                {
+                    <MudTd Align="Right">
+                        @((context.MeterBalances.FirstOrDefault(x => x.AssetId == m.Id)?.Value ?? 0).ToString("N2"))
+                    </MudTd>
+                }
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@(context.IsOpen ? Color.Warning : Color.Success)">
+                        @T.T(context.IsOpen ? "treasury.shift_open" : "treasury.shift_closed")
+                    </MudChip>
+                    @if (context.AutoClosed)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text"
+                                 Color="Color.Info">@T.T("treasury.auto_closed")</MudChip>
+                    }
+                </MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@ReviewColor(context.ReviewStatus)">
+                        @T.T("treasury.review_" + context.ReviewStatus)
+                    </MudChip>
+                </MudTd>
+                <MudTd Align="Right">
+                    <MudButton Size="Size.Small" Variant="Variant.Text"
+                               StartIcon="@Icons.Material.Filled.Visibility"
+                               OnClick="@(() => ReportAsync(context))">@T.T("treasury.view_shift")</MudButton>
+                    @if (context.IsOpen && Can(ActionCodes.Close))
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined"
+                                   OnClick="@(() => CloseAsync(context))">@T.T("treasury.close_shift")</MudButton>
+                    }
+                    else if (Can(ActionCodes.Approve) && context.ReviewStatus == ShiftReviewStatuses.None)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.PostAdd"
+                                   OnClick="@(() => PostAsync(context))">@T.T("treasury.post_shift")</MudButton>
+                    }
+                    else if (Can(ActionCodes.Approve) && context.IsPendingReview)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success"
+                                   StartIcon="@Icons.Material.Filled.FactCheck"
+                                   OnClick="@(() => ReviewAsync(context))">@T.T("treasury.approve_review")</MudButton>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private IReadOnlyList<Shift> _items = Array.Empty<Shift>();
+    private IReadOnlyList<Branch> _branches = Array.Empty<Branch>();
+    private static readonly Guid _none = Guid.Empty;
+    private sealed record Column(Guid Id, string Label);
+    private List<Column> _treasuryColumns = new();
+    private List<Column> _meterColumns = new();
+    private Guid? _branchId;
+    private DateTime? _from;
+    private DateTime? _to;
+
+    protected override string ScreenCode => ScreenCodes.TreasuryShifts;
+
+    protected override async Task OnLoadAsync()
+    {
+        // تواريخ الفلتر بتوقيت الإعدادات (الحاوية UTC) — وإلا اختفى شفت اليوم بعد منتصف الليل.
+        _from ??= Fmt.Today.AddDays(-30);
+        _to ??= Fmt.Today;
+        _branches = await Branches.OptionsAsync(Actor!);
+        _branchId = Actor!.CurrentBranchId ?? _branches.FirstOrDefault()?.Id;
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _items = await Treasury.ListShiftsAsync(Actor!, _branchId, _from, _to, 300);
+        // أعمدة ديناميكية: كل خزينة متابَعة وكل جهاز له عداد — 0097.
+        _treasuryColumns = _items.SelectMany(s => s.TreasuryBalances)
+            .GroupBy(t => t.TreasuryId)
+            .Select(g => new Column(g.Key, g.First().NameAr))
+            .OrderBy(c => c.Label).ToList();
+        _meterColumns = _items.SelectMany(s => s.MeterBalances)
+            .GroupBy(m => m.AssetId)
+            .Select(g => new Column(g.Key, g.First().NameAr))
+            .OrderBy(c => c.Label).ToList();
+    }
+
+    private Task OnBranchChanged(Guid? value) { _branchId = value; return RunAsync(ReloadAsync); }
+    // يعرض اسم الفرع (لا الكود/GUID) داخل القائمة.
+    private string BranchLabel(Guid? id) =>
+        id is null ? "—" : _branches.FirstOrDefault(b => b.Id == id)?.NameAr ?? "—";
+    private Task OnFromChanged(DateTime? value) { _from = value; return RunAsync(ReloadAsync); }
+    private Task OnToChanged(DateTime? value) { _to = value; return RunAsync(ReloadAsync); }
+
+    private static Color ReviewColor(string status) => status switch
+    {
+        ShiftReviewStatuses.Pending => Color.Warning,
+        ShiftReviewStatuses.Reviewed => Color.Success,
+        _ => Color.Default
+    };
+
+    private async Task OpenAsync()
+    {
+        var dialog = await Dialogs.ShowAsync<OpenShiftDialog>(T.T("treasury.open_shift"),
+            new DialogParameters { ["Branches"] = _branches, ["DefaultBranchId"] = _branchId });
+        if ((await dialog.Result) is { Canceled: false })
+        {
+            await RunAsync(ReloadAsync);
+            ShowSuccess("common.saved");
+        }
+    }
+
+    private async Task ReportAsync(Shift shift)
+    {
+        await Dialogs.ShowAsync<CloseShiftDialog>(T.T("treasury.shift_report"),
+            new DialogParameters { ["Shift"] = shift, ["ReadOnly"] = true });
+    }
+
+    private async Task CloseAsync(Shift shift)
+    {
+        var dialog = await Dialogs.ShowAsync<CloseShiftDialog>(T.T("treasury.close_shift"),
+            new DialogParameters { ["Shift"] = shift });
+        if ((await dialog.Result) is { Canceled: false })
+        {
+            await RunAsync(ReloadAsync);
+            ShowSuccess("treasury.shift_closed");
+        }
+    }
+
+    private async Task PostAsync(Shift shift) => await RunAsync(async () =>
+    {
+        await Treasury.PostShiftToAccountsAsync(Actor!, shift.Id);
+        await ReloadAsync();
+        ShowSuccess("treasury.posted_review");
+    });
+
+    private async Task ReviewAsync(Shift shift)
+    {
+        var dialog = await Dialogs.ShowAsync<ReviewShiftDialog>(T.T("treasury.review_shift"),
+            new DialogParameters { ["Shift"] = shift });
+        if ((await dialog.Result) is { Canceled: false })
+        {
+            await RunAsync(ReloadAsync);
+            ShowSuccess("common.saved");
+        }
+    }
+
+}
+
