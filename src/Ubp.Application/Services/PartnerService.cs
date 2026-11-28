@@ -280,18 +280,23 @@ public sealed partial class PartnerService
         var entity = kind == PartnerKind.Customer ? "customers" : "suppliers";
         input.CustomFields = await _customFields.ValidateValuesAsync(entity, input.CustomFields, ct);
 
-        // الكود الورقي (حقل مخصص) لا يتكرر داخل نفس الفرع، ويُسمح به في فرع آخر.
+        // الحقول المعلَّمة «لا يتكرر داخل الفرع» (مثل الكود الورقي) — 0224. كان الفحص يعتمد على وجود
+        // كلمة paper في مفتاح الحقل، فلم يعمل مع مفاتيح مثل manual_code.
         if (kind == PartnerKind.Customer)
         {
-            foreach (var field in input.CustomFields)
+            var uniqueFields = (await _customFields.ListActiveAsync(entity, ct))
+                .Where(d => d.IsUniqueInBranch).ToList();
+            foreach (var definition in uniqueFields)
             {
-                if (!field.Key.Contains("paper", StringComparison.OrdinalIgnoreCase) &&
-                    !field.Key.Contains("ورق")) continue;
-                var value = field.Value?.ToString();
+                if (!input.CustomFields.TryGetValue(definition.FieldKey, out var raw)) continue;
+                var value = Convert.ToString(raw, System.Globalization.CultureInfo.InvariantCulture);
                 if (string.IsNullOrWhiteSpace(value)) continue;
-                if (await _repository.CustomFieldExistsAsync(kind, field.Key, value.Trim(),
+                if (await _repository.CustomFieldExistsAsync(kind, definition.FieldKey, value.Trim(),
                         input.ScopeType, input.BranchId, excludeId, ct))
-                    throw new ValidationAppException("validation.customer_paper_code_duplicate");
+                    throw PartnerCustomFieldRules.IsPaperCode(definition)
+                        ? new ValidationAppException("validation.customer_paper_code_duplicate")
+                        : new ValidationAppException("validation.custom_field_value_duplicate",
+                            new Dictionary<string, string> { ["field"] = definition.LabelAr });
             }
         }
     }
