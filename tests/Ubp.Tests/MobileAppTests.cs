@@ -70,6 +70,7 @@ public sealed class MobileAppTests : IClassFixture<TestDb>
             Lines = { new BookingLineInput { ItemId = item.Id, UnitId = item.BaseUnitId,
                 WarehouseId = warehouse, Quantity = 6, UnitPrice = 250 } }
         });
+        await _db.BookingService().ConfirmAsync(actor, booking.Id);
         var line = (await _db.BookingService().GetAsync(actor, booking.Id)).Lines.Single();
         var employee = await _db.MasterData().SaveEmployeeAsync(actor, null, 0, new EmployeeInput
         { NameAr = "دكتورة الموبايل", IsServiceExecutor = true, BranchId = branch });
