@@ -1,4 +1,5 @@
 using Ubp.Application.Services;
+using Xunit;
 
 namespace Ubp.Tests;
 
